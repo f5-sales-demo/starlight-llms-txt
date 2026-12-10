@@ -18,10 +18,12 @@ concurrency:
 
 jobs:
   docs:
-    uses: f5-sales-demo/docs-control/.github/workflows/github-pages-deploy.yml@b68cf1496e1a695751efee5114ddfe24f7cd9e35
+    uses: f5-sales-demo/docs-control/.github/workflows/github-pages-deploy.yml@c63d33cbd706f1c497e5ea1b37ed7b949b8e5f00
     with:
-      socketless_runner_label: docs-socketless
-      container_build_runner_label: docs-container-build
+      builder-image: ghcr.io/f5-sales-demo/docs-builder@sha256:8fcc5e4171f6b4cb44133e44619aaca352d168b5a34e0c95a5715041d721bcda
+      shared-mode: auto
+      socketless_runner_label: managed-socketless
+      container_build_runner_label: managed-container-build
       content-ref: ${{ github.sha }}
     permissions:
       contents: read # read documentation sources
