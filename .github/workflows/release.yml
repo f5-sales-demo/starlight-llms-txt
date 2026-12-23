@@ -38,7 +38,7 @@ jobs:
           fetch-depth: 0
           path: prerelease
           ref: changeset-release/main
-      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86 # v6.0.10
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 11.24.0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -52,7 +52,7 @@ jobs:
       - name: Install versioned prerelease dependencies
         if: github.event_name == 'workflow_dispatch'
         run: pnpm --dir prerelease install --frozen-lockfile --config.manage-package-manager-versions=false
-      - uses: changesets/action@8488615a623b1b9c987934bb89eae8af6a946ac1 # v2.1.1
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         if: github.event_name == 'push'
         with:
           version-script: pnpm run ci-version
@@ -101,7 +101,7 @@ jobs:
         id: publish
         if: github.event_name == 'workflow_dispatch'
         # Versioned prerelease changesets live under .changeset/pre, so the root action selects publish mode.
-        uses: changesets/action@8488615a623b1b9c987934bb89eae8af6a946ac1 # v2.1.1
+        uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
         with:
           cwd: prerelease
           publish-script: pnpm run ci-publish
