@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { splitMarkdown, writeCanonicalHierarchy } from '../canonical-corpus.mjs';
 
 const hash = (x) => `sha256:${createHash('sha256').update(x).digest('hex')}`;
-function fixture(count = 1, families = ['resources']) {
+function fixture(count = 1, families = ['resources'], role = 'properties') {
   const root = mkdtempSync(join(tmpdir(), 'canonical-'));
   const source = join(root, 'documentation');
   mkdirSync(source);
@@ -18,7 +18,7 @@ function fixture(count = 1, families = ['resources']) {
       collection_id: `collection-${families[i % families.length]}`,
       provider_type: families[i % families.length],
       provider_name: 'sample',
-      role: 'properties',
+      role,
       schema_path: ['deep', `branch-${i}`],
       category: 'networking',
       classification: { status: 'resolved', rules_sha256: 'rules', sources: ['reviewed-rule'] },
@@ -68,8 +68,25 @@ test('source isolation, deep scopes, all endpoints, budgets and link closure', (
       assert.ok(readFileSync(join(f.output, file)).length <= limit, file);
     }
     assert.match(readFileSync(join(f.output, 'llms.txt'), 'utf8'), /Optional[\s\S]*bytes/);
+    const rootIndex = readFileSync(join(f.output, 'llms.txt'), 'utf8');
+    assert.match(rootIndex, /\[Topics\]\([^\n]+\): Networking/);
+    const topicsIndex = readFileSync(join(f.output, '_llms-txt/topics/llms.txt'), 'utf8');
+    assert.match(topicsIndex, /\[Networking\]\([^\n]+\): Connectivity/);
+    const groupsIndex = readFileSync(join(f.output, '0/_llms/roles/properties/deep/llms.txt'), 'utf8');
+    assert.match(groupsIndex, /\/deep\/_groups\/[^\n]+\): \d+ immediate entries\. branch-\d+/);
     assert.ok(first.scopes.some((x) => x.includes('/properties/deep/branch-69')));
     assert.equal(first.linksVerified, true);
+  } finally {
+    rmSync(f.root, { recursive: true, force: true });
+  }
+});
+test('collection indexes expose their representative page alongside the role hierarchy', () => {
+  const f = fixture(1, ['resources'], 'fundamentals');
+  try {
+    writeCanonicalHierarchy({ contentRoot: f.source, outputRoot: f.output, base: '/provider/' });
+    const collectionIndex = readFileSync(join(f.output, '0/llms.txt'), 'utf8');
+    assert.match(collectionIndex, /\[Page 0\]\(\/provider\/0\/_llms\/content\/content\.txt\): Complete schema details\./);
+    assert.match(collectionIndex, /\[fundamentals\]\(\/provider\/0\/_llms\/roles\/fundamentals\/llms\.txt\)/);
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
