@@ -18,6 +18,10 @@ const hint = (value) =>
     .replace(/[\r\n[\]<>]/g, ' ')
     .replace(/\s+/g, ' ')
     .slice(0, 160);
+const childLabels = (entries) => {
+  const ordered = [...entries].sort((a, b) => a.route.localeCompare(b.route, 'en'));
+  return hint([...new Set(ordered.map((entry) => entry.title))].join(', '));
+};
 function safeFile(root, name) {
   if (
     !name ||
@@ -173,6 +177,7 @@ export function writeCanonicalHierarchy({ contentRoot, outputRoot, base = '/', t
       title: child.title,
       route: `${child.route ? child.route + '/' : ''}llms.txt`,
       description: hint(description),
+      scope: child.route,
     });
   const root = scope('', title);
   const topics = scope('_llms-txt/topics', 'Topics');
@@ -241,6 +246,13 @@ export function writeCanonicalHierarchy({ contentRoot, outputRoot, base = '/', t
       }
       const content = scope(`${page.slug || '_llms-txt/root'}/_llms/content`, page.title);
       link(parent, content, page.meta.summary);
+      if (page === representative && (page.meta.role === 'fundamentals' || page.meta.role === 'overview')) {
+        collection.entries.set('representative-content', {
+          title: page.title,
+          route: content.route + '/content.txt',
+          description: hint(page.meta.summary),
+        });
+      }
       pageIndexes[page.meta.id] = {
         html: url(page.slug ? `${page.slug}/` : ''),
         index: url(`${content.route}/llms.txt`),
@@ -289,8 +301,10 @@ export function writeCanonicalHierarchy({ contentRoot, outputRoot, base = '/', t
   }
   generated.add('llms-full.txt');
   const corpusSha256 = `sha256:${bulkHash.digest('hex')}`;
+  // Describe each directory using the labels of its immediate destinations.
+  const scopeDescriptions = new Map([...scopes.values()].map((node) => [node.route, childLabels(node.entries.values())]));
   const render = (node, entries, optional = '') =>
-    `# ${node.title}\n\n${entries.map((e) => `- [${hint(e.title)}](${url(e.route)}): ${hint(e.description)}\n`).join('')}${optional}`;
+    `# ${node.title}\n\n${entries.map((e) => `- [${hint(e.title)}](${url(e.route)}): ${hint(e.description || scopeDescriptions.get(e.scope))}\n`).join('')}${optional}`;
   // Recursively group using the smallest entry budget so every entry file has
   // complete immediate navigation, without descendant bodies or omitted links.
   const materialize = (node) => {
@@ -320,7 +334,7 @@ export function writeCanonicalHierarchy({ contentRoot, outputRoot, base = '/', t
         return {
           title: child.title,
           route: `${child.route}/llms.txt`,
-          description: `${group.length} immediate entries`,
+          description: `${group.length} immediate entries. ${childLabels(group)}`,
         };
       });
       depth++;
