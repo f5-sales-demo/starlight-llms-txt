@@ -1,5 +1,13 @@
 # starlight-llms-txt
 
+## 2.5.1
+
+### Patch Changes
+
+- [#777](https://github.com/f5-sales-demo/starlight-llms-txt/pull/777) [`21e4d20`](https://github.com/f5-sales-demo/starlight-llms-txt/commit/21e4d2037ef22cd0f75d1f25edf3cf00687eed83) Thanks [@robinmordasiewicz](https://github.com/robinmordasiewicz)! - # Improve canonical documentation discovery
+  
+  Describe canonical documentation branches and continuation groups using their immediate child labels so retrieval clients can identify the next index within a bounded request budget. Collection indices link directly to their fundamentals or overview alongside the role hierarchy.
+
 ## 2.5.0
 
 ### Minor Changes
